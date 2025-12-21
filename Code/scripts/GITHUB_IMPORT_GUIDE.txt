@@ -1,0 +1,550 @@
+================================================================================
+  HOMECAST PROJECT - GITHUB IMPORT & CODESPACES SETUP GUIDE
+================================================================================
+
+Created: October 21, 2025
+Project Type: Full-Stack Real Estate Application (Next.js + Node.js + MySQL)
+
+================================================================================
+PART 1: PREPARING YOUR PROJECT FOR GITHUB
+================================================================================
+
+STEP 1: CREATE .gitignore FILE
+-------------------------------
+Before pushing to GitHub, create a .gitignore file in the ROOT directory:
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Environment variables (NEVER commit these!)
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Next.js
+frontend/.next/
+frontend/out/
+.next/
+out/
+
+# Production
+build/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+coverage/
+
+# Temporary files
+tmp/
+*.tmp
+
+
+STEP 2: VERIFY .env.example FILES EXIST
+----------------------------------------
+✅ Backend already has: backend/.env.example
+❌ Frontend needs: frontend/.env.example
+
+Create frontend/.env.example with this content:
+---
+NEXT_PUBLIC_API_URL=http://localhost:3001
+---
+
+
+STEP 3: CLEAN UP BEFORE PUSHING
+--------------------------------
+Remove these folders/files (they will be regenerated):
+- node_modules/ (root, frontend, backend)
+- frontend/.next/
+- Any .env files (but keep .env.example files!)
+
+
+STEP 4: CREATE README.md
+-------------------------
+Create a README.md in the root directory with project information.
+(See PART 4 below for a template)
+
+
+================================================================================
+PART 2: PUSHING TO GITHUB
+================================================================================
+
+OPTION A: Using GitHub Desktop (Easiest)
+-----------------------------------------
+1. Download and install GitHub Desktop
+2. File > Add Local Repository > Select your project folder
+3. Create .gitignore as described in STEP 1
+4. Commit all files with message "Initial commit"
+5. Click "Publish repository" 
+6. Choose public/private and push
+
+
+OPTION B: Using Git Command Line
+---------------------------------
+1. Open PowerShell in your project root directory
+2. Run these commands:
+
+   # Initialize git repository
+   git init
+
+   # Add all files
+   git add .
+
+   # Make first commit
+   git commit -m "Initial commit"
+
+   # Create repository on GitHub first, then:
+   git remote add origin https://github.com/YOUR_USERNAME/homecast.git
+   
+   # Push to GitHub
+   git branch -M main
+   git push -u origin main
+
+
+================================================================================
+PART 3: SETTING UP GITHUB CODESPACES
+================================================================================
+
+WHAT IS CODESPACES?
+-------------------
+GitHub Codespaces provides a cloud-based VS Code environment. You get:
+- Free tier: 120 core-hours/month + 15GB storage
+- Pre-configured development environment
+- Access from anywhere with a browser
+
+
+STEP 1: CREATE .devcontainer CONFIGURATION
+-------------------------------------------
+Create this folder structure in your project root:
+
+.devcontainer/
+  └── devcontainer.json
+
+Create .devcontainer/devcontainer.json with this content:
+---
+{
+  "name": "HomeCast Development",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bullseye",
+  
+  "features": {
+    "ghcr.io/devcontainers-contrib/features/pnpm:2": {
+      "version": "latest"
+    }
+  },
+  
+  "forwardPorts": [3000, 3001, 3306],
+  "portsAttributes": {
+    "3000": {
+      "label": "Frontend (Next.js)",
+      "onAutoForward": "notify"
+    },
+    "3001": {
+      "label": "Backend API",
+      "onAutoForward": "notify"
+    },
+    "3306": {
+      "label": "MySQL Database",
+      "onAutoForward": "silent"
+    }
+  },
+  
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "ms-vscode.vscode-typescript-next"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+      }
+    }
+  },
+  
+  "postCreateCommand": "npm install && cd frontend && pnpm install && cd ../backend && npm install",
+  
+  "remoteUser": "node"
+}
+---
+
+
+STEP 2: CREATE DATABASE SETUP SCRIPT
+-------------------------------------
+Create scripts/setup-codespaces-db.sh:
+---
+#!/bin/bash
+
+# Install MySQL
+sudo apt-get update
+sudo apt-get install -y mysql-server
+
+# Start MySQL service
+sudo service mysql start
+
+# Create database and user
+sudo mysql -e "CREATE DATABASE IF NOT EXISTS homecast;"
+sudo mysql -e "CREATE USER IF NOT EXISTS 'homecast_user'@'localhost' IDENTIFIED BY 'your_password';"
+sudo mysql -e "GRANT ALL PRIVILEGES ON homecast.* TO 'homecast_user'@'localhost';"
+sudo mysql -e "FLUSH PRIVILEGES;"
+
+# Import database schema
+sudo mysql homecast < database/init.sql
+sudo mysql homecast < database/properties.sql
+sudo mysql homecast < database/mrt_exits.sql
+sudo mysql homecast < database/parks.sql
+sudo mysql homecast < database/hawkers.sql
+
+echo "Database setup complete!"
+---
+
+Make it executable (add to README instructions):
+chmod +x scripts/setup-codespaces-db.sh
+
+
+STEP 3: LAUNCHING CODESPACES
+-----------------------------
+1. Go to your GitHub repository
+2. Click the green "Code" button
+3. Select "Codespaces" tab
+4. Click "Create codespace on main"
+5. Wait for environment to build (3-5 minutes first time)
+
+
+STEP 4: SETUP IN CODESPACES
+----------------------------
+Once Codespaces opens, run these commands in the terminal:
+
+# 1. Set up database
+./scripts/setup-codespaces-db.sh
+
+# 2. Configure environment variables
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+
+# 3. Edit backend/.env with:
+nano backend/.env
+# Change these values:
+DB_HOST=localhost
+DB_USER=homecast_user
+DB_PASSWORD=your_password
+DB_NAME=homecast
+JWT_SECRET=your_random_secret_here_change_this
+
+# 4. Edit frontend/.env with:
+nano frontend/.env
+# Change to:
+NEXT_PUBLIC_API_URL=https://CODESPACE_NAME-3001.preview.app.github.dev
+
+# Note: Replace CODESPACE_NAME with your actual codespace name
+# You can find it in the terminal prompt or browser URL
+
+
+STEP 5: START THE APPLICATION
+------------------------------
+Open 3 terminals in Codespaces:
+
+Terminal 1 - Backend API:
+cd backend
+npm start
+
+Terminal 2 - Frontend:
+cd frontend
+pnpm dev
+
+Terminal 3 - Data Sync (Optional):
+node scripts/startupSync.js
+
+
+STEP 6: ACCESS YOUR APPLICATION
+--------------------------------
+- Frontend: https://CODESPACE_NAME-3000.preview.app.github.dev
+- Backend API: https://CODESPACE_NAME-3001.preview.app.github.dev
+- GitHub will automatically forward these ports
+
+Click the "Ports" tab in Codespaces to see all forwarded ports.
+
+
+================================================================================
+PART 4: PROJECT STRUCTURE OVERVIEW
+================================================================================
+
+HomeCast/
+├── frontend/                 # Next.js 14 application
+│   ├── app/                 # App router pages
+│   ├── components/          # React components
+│   ├── lib/                # Utilities
+│   └── public/             # Static assets
+│
+├── backend/                 # Node.js + Express API
+│   ├── src/                # API routes and logic
+│   ├── services/           # Business logic
+│   └── .env.example        # Environment template
+│
+├── database/               # MySQL schema files
+│   ├── init.sql           # Database initialization
+│   ├── properties.sql     # Property data
+│   ├── mrt_exits.sql      # MRT station data
+│   ├── parks.sql          # Parks data
+│   └── hawkers.sql        # Hawker centre data
+│
+└── scripts/               # Data sync scripts
+    ├── startupSync.js     # Initial data sync
+    └── auto*.js          # Individual data sync scripts
+
+
+================================================================================
+PART 5: TECHNOLOGY STACK
+================================================================================
+
+Frontend:
+- Next.js 14 (App Router)
+- React 18
+- TypeScript
+- Tailwind CSS
+- shadcn/ui components
+- Leaflet (Map visualization)
+- React Leaflet Cluster
+
+Backend:
+- Node.js
+- Express.js
+- MySQL2
+- JWT authentication
+- bcrypt for password hashing
+
+Database:
+- MySQL 8.0
+- Properties data (~10,000 records)
+- Geospatial data (MRT, parks, hawkers)
+
+
+================================================================================
+PART 6: SAMPLE README.md TEMPLATE
+================================================================================
+
+# HomeCast - Real Estate Property Finder
+
+A full-stack real estate application for finding and managing properties in Singapore.
+
+## Features
+
+- 🏠 Browse 10,000+ properties with detailed information
+- 🗺️ Interactive map with property markers and clustering
+- ⭐ Save favorite properties
+- 🔍 Advanced search and filtering
+- 📊 Property matching based on user preferences
+- 📱 Responsive design for mobile and desktop
+- 🔐 User authentication and authorization
+
+## Tech Stack
+
+**Frontend:** Next.js 14, React, TypeScript, Tailwind CSS, Leaflet
+**Backend:** Node.js, Express.js, MySQL
+**Deployment:** GitHub Codespaces ready
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- pnpm (for frontend)
+- MySQL 8.0
+
+### Local Development
+
+1. Clone the repository
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/homecast.git
+   cd homecast
+   ```
+
+2. Install dependencies
+   ```bash
+   npm install
+   cd frontend && pnpm install
+   cd ../backend && npm install
+   ```
+
+3. Set up database
+   ```bash
+   mysql -u root -p < database/init.sql
+   mysql -u root -p homecast < database/properties.sql
+   mysql -u root -p homecast < database/mrt_exits.sql
+   mysql -u root -p homecast < database/parks.sql
+   mysql -u root -p homecast < database/hawkers.sql
+   ```
+
+4. Configure environment variables
+   ```bash
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   # Edit both .env files with your settings
+   ```
+
+5. Start the application
+   ```bash
+   # Terminal 1 - Backend
+   cd backend && npm start
+
+   # Terminal 2 - Frontend
+   cd frontend && pnpm dev
+   ```
+
+6. Open http://localhost:3000
+
+### GitHub Codespaces
+
+Click the "Code" button on GitHub and select "Create codespace" for instant setup!
+
+## Project Structure
+
+See [GITHUB_IMPORT_GUIDE.txt](scripts/GITHUB_IMPORT_GUIDE.txt) for detailed setup.
+
+## License
+
+MIT
+
+
+================================================================================
+PART 7: TROUBLESHOOTING CODESPACES
+================================================================================
+
+ISSUE: "Cannot connect to database"
+SOLUTION: 
+- Ensure MySQL service is running: sudo service mysql start
+- Check credentials in backend/.env
+- Verify database was created: mysql -u root -p -e "SHOW DATABASES;"
+
+
+ISSUE: "Module not found"
+SOLUTION:
+- Rebuild node_modules: rm -rf node_modules && npm install
+- For frontend: cd frontend && rm -rf node_modules && pnpm install
+
+
+ISSUE: "Port already in use"
+SOLUTION:
+- Kill existing process: lsof -ti:3000 | xargs kill -9
+- Or use different port: PORT=3002 pnpm dev
+
+
+ISSUE: "Frontend can't connect to backend"
+SOLUTION:
+- Check NEXT_PUBLIC_API_URL in frontend/.env
+- Must use Codespaces forwarded URL, not localhost
+- Format: https://CODESPACE_NAME-3001.preview.app.github.dev
+
+
+ISSUE: "Codespace is slow"
+SOLUTION:
+- Upgrade to larger machine type (Settings > Change machine type)
+- Close unused applications and terminals
+- Free tier: 2 cores, Paid: up to 32 cores
+
+
+================================================================================
+PART 8: IMPORTANT NOTES
+================================================================================
+
+⚠️  NEVER COMMIT THESE FILES:
+    - .env files (contains secrets!)
+    - node_modules/ (too large)
+    - .next/ build folder
+    - Database dumps with real user data
+
+✅  ALWAYS COMMIT THESE:
+    - .env.example files (templates only)
+    - Source code
+    - Database schema files
+    - Documentation
+
+💰 CODESPACES COSTS:
+    - Free tier: 120 core-hours/month (60 hours on 2-core)
+    - Stop codespace when not in use!
+    - Auto-stop after 30 minutes of inactivity (configurable)
+
+🔒 SECURITY BEST PRACTICES:
+    - Use strong JWT_SECRET in production
+    - Never expose database credentials
+    - Use environment variables for all secrets
+    - Set repository to private if needed
+
+📦 RECOMMENDED REPOSITORY SETTINGS:
+    - Branch protection on main
+    - Require pull request reviews
+    - Enable Dependabot for security updates
+    - Add repository topics: nextjs, react, real-estate, leaflet
+
+
+================================================================================
+PART 9: QUICK START CHECKLIST
+================================================================================
+
+Before Pushing to GitHub:
+[ ] Create .gitignore file
+[ ] Create frontend/.env.example
+[ ] Create .devcontainer/devcontainer.json
+[ ] Create README.md
+[ ] Remove node_modules folders
+[ ] Remove all .env files (keep .env.example)
+[ ] Test that project works locally
+
+After Pushing to GitHub:
+[ ] Verify all files uploaded correctly
+[ ] Check that .env files are NOT in repository
+[ ] Create codespace
+[ ] Run setup-codespaces-db.sh
+[ ] Configure .env files in codespace
+[ ] Test application works in codespace
+[ ] Share repository link!
+
+
+================================================================================
+SUPPORT & RESOURCES
+================================================================================
+
+GitHub Codespaces Documentation:
+https://docs.github.com/en/codespaces
+
+MySQL in Codespaces:
+https://github.com/devcontainers/features/tree/main/src/mysql
+
+Next.js Deployment:
+https://nextjs.org/docs/deployment
+
+Need Help?
+- GitHub Codespaces have 24/7 support for paid users
+- Free tier users can use GitHub Community Forum
+
+
+================================================================================
+END OF GUIDE
+================================================================================
+
+Good luck with your GitHub import! 🚀
+
+If you encounter any issues, check the troubleshooting section or refer to
+the official GitHub documentation.
+
+Remember to stop your codespace when you're done working to save your free hours!

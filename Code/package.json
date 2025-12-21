@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "axios": "^1.12.2",
+    "mysql2": "^3.15.2",
+    "node-fetch": "^2.7.0"
+  },
+  "scripts": {
+    "postinstall": "node scripts/startupSync.js"
+  }
+}

@@ -1,0 +1,979 @@
+@startuml HomeCast_Standard
+
+' Standard UML Configuration - Clean and Professional
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+' Remove circles - use text-only stereotypes
+hide circle
+
+skinparam class {
+    BackgroundColor White
+    BorderColor Black
+    BorderThickness 1.5
+    ArrowColor Black
+    FontStyle plain
+    
+    ' Different colors for different class types
+    BackgroundColor<<entity>> #E8F4F8
+    BorderColor<<entity>> #0066CC
+    
+    BackgroundColor<<service>> #E8F5E9
+    BorderColor<<service>> #4CAF50
+    
+    BackgroundColor<<controller>> #FFF3E0
+    BorderColor<<controller>> #FF6F00
+    
+    BackgroundColor<<component>> #FFE6F0
+    BorderColor<<component>> #E91E63
+    
+    BackgroundColor<<hook>> #F3E5F5
+    BorderColor<<hook>> #9C27B0
+    
+    BackgroundColor<<amenity>> #E8F5E9
+    BorderColor<<amenity>> #2E7D32
+}
+
+' Style stereotype text
+skinparam stereotypeCBackgroundColor transparent
+skinparam stereotypeABackgroundColor transparent
+skinparam stereotypeIBackgroundColor transparent
+skinparam stereotypeEBackgroundColor transparent
+
+' ============================================
+' ENTITY CLASSES
+' ============================================
+
+class User <<entity>> {
+  - id: int
+  - name: String
+  - email: String
+  - password_hash: String
+  - phone_number: String
+  - created_at: timestamp
+  __
+  + signup(name, email, password, phone): User
+  + login(email, password): {user, token}
+  + getProfile(userId): User
+  + updateProfile(userId, data): void
+}
+
+class Agent <<entity>> {
+  - id: int
+  - name: String
+  - email: String
+  - password: String
+  - phone_number: String
+  - license_id: String
+  - created_at: timestamp
+  __
+  + signup(name, email, password, license_id, phone): Agent
+  + login(email, password): {agent, token}
+  + getListingsCount(agentId): int
+  + getProfile(agentId): Agent
+}
+
+class Admin <<entity>> {
+  - id: int
+  - name: String
+  - email: String
+  - password: String
+  - created_at: timestamp
+  __
+  + login(email, password): {admin, token}
+  + manageUsers(): void
+  + manageAgents(): void
+}
+
+class Property <<entity>> {
+  - id: int
+  - agent_id: int
+  - property_type: String
+  - month: String
+  - town: String
+  - flat_type: String
+  - block: String
+  - street_name: String
+  - storey_range: String
+  - floor_area_sqm: int
+  - flat_model: String
+  - lease_commence_date: int
+  - remaining_lease: String
+  - resale_price: decimal
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  __
+  + createListing(data): Property
+  + getAll(filters): Property[]
+  + getById(id): Property
+  + updateListing(id, data): void
+  + deleteListing(id): void
+  + searchByTown(town): Property[]
+  + searchByMRT(station): Property[]
+  + filterByPrice(min, max): Property[]
+}
+
+class Inquiry <<entity>> {
+  - id: int
+  - agent_id: int
+  - property_id: int
+  - customer_name: String
+  - customer_email: String
+  - customer_phone: String
+  - message: text
+  - status: enum
+  - created_at: timestamp
+  __
+  + submit(data): Inquiry
+  + getByAgent(agentId): Inquiry[]
+  + getCount(agentId): int
+  + updateStatus(id, status): void
+  + markAsRead(id): void
+}
+
+class Favourite <<entity>> {
+  - id: int
+  - user_id: int
+  - property_id: String
+  - created_at: timestamp
+  __
+  + add(userId, propertyId): Favourite
+  + remove(userId, propertyId): void
+  + getByUser(userId): Favourite[]
+  + isFavourite(userId, propertyId): boolean
+}
+
+' ============================================
+' AMENITY CLASSES
+' ============================================
+
+class MRTExit <<amenity>> {
+  - id: int
+  - exit_code: String
+  - station_name: String
+  - exit_letter: String
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  __
+  + findNearest(address): MRTExit[]
+  + calculateDistance(lat, lon): float
+}
+
+class School <<amenity>> {
+  - id: int
+  - school_name: String
+  - address: String
+  - postal_code: String
+  - latitude: double
+  - longitude: double
+  __
+  + findNearest(address, limit): School[]
+  + calculateDistance(lat, lon): float
+}
+
+class Park <<amenity>> {
+  - id: int
+  - park_name: String
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  __
+  + findNearest(address): Park
+  + calculateDistance(lat, lon): float
+}
+
+class Gym <<amenity>> {
+  - id: int
+  - gym_name: String
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  __
+  + findNearest(address): Gym
+  + calculateDistance(lat, lon): float
+}
+
+class Clinic <<amenity>> {
+  - id: int
+  - clinic_name: String
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  __
+  + findNearest(address): Clinic
+  + calculateDistance(lat, lon): float
+}
+
+class HawkerCentre <<amenity>> {
+  - id: int
+  - name: String
+  - latitude: decimal
+  - longitude: decimal
+  - address_myenv: String
+  - description: String
+  - created_at: timestamp
+  __
+  + findNearest(address, limit): HawkerCentre[]
+  + calculateDistance(lat, lon): float
+}
+
+' ============================================
+' SERVICE CLASSES
+' ============================================
+
+class AuthService <<service>> {
+  __
+  + hashPassword(password): String
+  + comparePassword(password, hash): boolean
+  + generateToken(userId, email): String
+  + verifyToken(token): {userId, email}
+}
+
+class ScoringService <<service>> {
+  __
+  + calculatePropertyScore(property, preferences): float
+  + calculatePriceScore(price, budgetMin, budgetMax): float
+  + calculateLocationScore(town, region): float
+  + calculateTypeScore(flatType, types): float
+  + calculateBedroomScore(flatType, bedrooms): float
+  + calculateAmenitiesScore(ratings): float
+  + scoreAllProperties(preferences): Property[]
+}
+
+class GeocodingService <<service>> {
+  __
+  + geocodeAddress(address): {lat, lon}
+  + reverseGeocode(lat, lon): address
+  + calculateDistance(lat1, lon1, lat2, lon2): float
+}
+
+class DatabaseService <<service>> {
+  - pool: ConnectionPool
+  __
+  + getConnection(): Connection
+  + query(sql, params): ResultSet
+  + execute(sql, params): void
+  + transaction(operations): void
+}
+
+' ============================================
+' CONTROLLER CLASSES
+' ============================================
+
+class AuthController <<controller>> {
+  __
+  + signup(req, res): void
+  + login(req, res): void
+  + logout(req, res): void
+  + getUser(req, res): void
+}
+
+class PropertyController <<controller>> {
+  __
+  + getAllProperties(req, res): void
+  + getPropertyById(req, res): void
+  + createProperty(req, res): void
+  + updateProperty(req, res): void
+  + deleteProperty(req, res): void
+  + searchProperties(req, res): void
+}
+
+class InquiryController <<controller>> {
+  __
+  + submitInquiry(req, res): void
+  + getAgentInquiries(req, res): void
+  + getInquiryCount(req, res): void
+  + updateInquiryStatus(req, res): void
+}
+
+class FavouriteController <<controller>> {
+  __
+  + addFavourite(req, res): void
+  + removeFavourite(req, res): void
+  + getUserFavourites(req, res): void
+}
+
+class AmenityController <<controller>> {
+  __
+  + getNearestSchools(req, res): void
+  + getNearestMRT(req, res): void
+  + getNearestClinic(req, res): void
+  + getNearestPark(req, res): void
+  + getNearestGym(req, res): void
+  + getNearestHawkers(req, res): void
+}
+
+class ScoringController <<controller>> {
+  __
+  + calculateScores(req, res): void
+}
+
+' ============================================
+' FRONTEND COMPONENTS
+' ============================================
+
+class Navigation <<component>> {
+  - isLoggedIn: boolean
+  - userType: String
+  __
+  + render(): JSX.Element
+  + handleLogout(): void
+}
+
+class PropertyListings <<component>> {
+  - properties: Property[]
+  - loading: boolean
+  - filters: object
+  __
+  + fetchProperties(): void
+  + applyFilters(filters): void
+  + render(): JSX.Element
+}
+
+class PropertyDetails <<component>> {
+  - property: Property
+  - nearbyAmenities: object
+  __
+  + fetchPropertyDetails(id): void
+  + fetchNearbyAmenities(): void
+  + handleContactAgent(): void
+  + render(): JSX.Element
+}
+
+class MapView <<component>> {
+  - properties: Property[]
+  - center: {lat, lon}
+  - zoom: int
+  __
+  + initializeMap(): void
+  + addPropertyMarkers(): void
+  + handleMarkerClick(property): void
+  + render(): JSX.Element
+}
+
+class SurveyForm <<component>> {
+  - budget: {min, max}
+  - region: String
+  - propertyTypes: String[]
+  - bedrooms: String[]
+  - amenityRatings: object
+  __
+  + handleSubmit(): void
+  + validateForm(): boolean
+  + submitSurvey(): void
+  + render(): JSX.Element
+}
+
+class LoginForm <<component>> {
+  - email: String
+  - password: String
+  - isLoading: boolean
+  __
+  + handleLogin(): void
+  + validateCredentials(): boolean
+  + render(): JSX.Element
+}
+
+class SignupForm <<component>> {
+  - name: String
+  - email: String
+  - password: String
+  - phone: String
+  __
+  + handleSignup(): void
+  + validateForm(): boolean
+  + render(): JSX.Element
+}
+
+class CreateListingForm <<component>> {
+  - formData: object
+  - errors: object
+  __
+  + handleSubmit(): void
+  + validateInputs(): boolean
+  + geocodeAddress(): {lat, lon}
+  + render(): JSX.Element
+}
+
+class ContactAgentDialog <<component>> {
+  - open: boolean
+  - customerInfo: object
+  - message: String
+  __
+  + handleSubmit(): void
+  + prefillUserData(): void
+  + render(): JSX.Element
+}
+
+class AgentDashboard <<component>> {
+  - activeListings: int
+  - inquiriesCount: int
+  __
+  + fetchStats(): void
+  + navigateToListings(): void
+  + navigateToInquiries(): void
+  + render(): JSX.Element
+}
+
+' ============================================
+' UTILITY CLASSES
+' ============================================
+
+class FavouritesHook <<hook>> {
+  - favourites: String[]
+  __
+  + toggleFavourite(propertyId): void
+  + isFavourite(propertyId): boolean
+  + isLoggedIn(): boolean
+  + loadFavourites(): void
+  + saveFavourites(): void
+}
+
+class ToastHook <<hook>> {
+  - toasts: Toast[]
+  __
+  + toast(title, description, variant): void
+  + dismiss(toastId): void
+}
+
+' ============================================
+' RELATIONSHIPS - INHERITANCE
+' ============================================
+
+' None in this system
+
+' ============================================
+' RELATIONSHIPS - COMPOSITION/AGGREGATION
+' ============================================
+
+Agent "1" *-- "0..*" Property
+Agent "1" *-- "0..*" Inquiry
+User "1" *-- "0..*" Favourite
+Property "1" *-- "0..*" Inquiry
+Property "1" *-- "0..*" Favourite
+
+' ============================================
+' RELATIONSHIPS - ASSOCIATIONS
+' ============================================
+
+User "1" -- "0..*" Favourite : has
+User "1" -- "0..*" Inquiry : submits
+Agent "1" -- "0..*" Property : creates/manages
+Agent "1" -- "0..*" Inquiry : receives
+Property "1" -- "0..*" Inquiry : about
+Property "1" -- "0..*" Favourite : saved by users
+
+' ============================================
+' RELATIONSHIPS - DEPENDENCIES
+' ============================================
+
+AuthController ..> AuthService
+PropertyController ..> DatabaseService
+PropertyController ..> GeocodingService
+InquiryController ..> DatabaseService
+FavouriteController ..> DatabaseService
+AmenityController ..> DatabaseService
+AmenityController ..> GeocodingService
+ScoringController ..> ScoringService
+ScoringController ..> DatabaseService
+
+LoginForm ..> AuthController
+SignupForm ..> AuthController
+PropertyListings ..> PropertyController
+PropertyDetails ..> PropertyController
+PropertyDetails ..> AmenityController
+MapView ..> PropertyController
+SurveyForm ..> ScoringController
+CreateListingForm ..> PropertyController
+ContactAgentDialog ..> InquiryController
+AgentDashboard ..> PropertyController
+AgentDashboard ..> InquiryController
+
+Navigation ..> LoginForm
+Navigation ..> SignupForm
+PropertyListings ..> PropertyDetails
+PropertyDetails ..> ContactAgentDialog
+AgentDashboard ..> CreateListingForm
+
+PropertyListings ..> FavouritesHook
+PropertyDetails ..> FavouritesHook
+LoginForm ..> ToastHook
+SignupForm ..> ToastHook
+ContactAgentDialog ..> ToastHook
+
+MRTExit ..> GeocodingService
+School ..> GeocodingService
+Park ..> GeocodingService
+Gym ..> GeocodingService
+Clinic ..> GeocodingService
+HawkerCentre ..> GeocodingService
+
+@enduml
+
+' ====================
+' ENTITY CLASSES
+' ====================
+
+class User {
+  - id: int
+  - name: string
+  - email: string
+  - password_hash: string
+  - phone_number: string
+  - created_at: timestamp
+  --
+  + signup(name, email, password, phone): User
+  + login(email, password): {user, token}
+  + getProfile(userId): User
+  + updateProfile(userId, data): void
+}
+
+class Agent {
+  - id: int
+  - name: string
+  - email: string
+  - password: string
+  - phone_number: string
+  - license_id: string
+  - created_at: timestamp
+  --
+  + signup(name, email, password, license_id, phone): Agent
+  + login(email, password): {agent, token}
+  + getListingsCount(agentId): int
+  + getProfile(agentId): Agent
+}
+
+class Admin {
+  - id: int
+  - name: string
+  - email: string
+  - password: string
+  - created_at: timestamp
+  --
+  + login(email, password): {admin, token}
+  + manageUsers(): void
+  + manageAgents(): void
+}
+
+class Property {
+  - id: int
+  - agent_id: int
+  - property_type: string
+  - month: string
+  - town: string
+  - flat_type: string
+  - block: string
+  - street_name: string
+  - storey_range: string
+  - floor_area_sqm: int
+  - flat_model: string
+  - lease_commence_date: int
+  - remaining_lease: string
+  - resale_price: decimal
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  --
+  + createListing(data): Property
+  + getAll(filters): Property[]
+  + getById(id): Property
+  + updateListing(id, data): void
+  + deleteListing(id): void
+  + searchByTown(town): Property[]
+  + searchByMRT(station): Property[]
+  + filterByPrice(min, max): Property[]
+}
+
+class Inquiry {
+  - id: int
+  - agent_id: int
+  - property_id: int
+  - customer_name: string
+  - customer_email: string
+  - customer_phone: string
+  - message: text
+  - status: enum('new', 'read', 'replied')
+  - created_at: timestamp
+  --
+  + submit(data): Inquiry
+  + getByAgent(agentId): Inquiry[]
+  + getCount(agentId): int
+  + updateStatus(id, status): void
+  + markAsRead(id): void
+}
+
+class Favourite {
+  - id: int
+  - user_id: int
+  - property_id: string
+  - created_at: timestamp
+  --
+  + add(userId, propertyId): Favourite
+  + remove(userId, propertyId): void
+  + getByUser(userId): Favourite[]
+  + isFavourite(userId, propertyId): boolean
+}
+
+' ====================
+' AMENITY CLASSES
+' ====================
+
+class MRTExit {
+  - id: int
+  - exit_code: string
+  - station_name: string
+  - exit_letter: string
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  --
+  + findNearest(address): MRTExit[]
+  + calculateDistance(lat, lon): float
+}
+
+class School {
+  - id: int
+  - school_name: string
+  - address: string
+  - postal_code: string
+  - latitude: double
+  - longitude: double
+  --
+  + findNearest(address, limit): School[]
+  + calculateDistance(lat, lon): float
+}
+
+class Park {
+  - id: int
+  - park_name: string
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  --
+  + findNearest(address): Park
+  + calculateDistance(lat, lon): float
+}
+
+class Gym {
+  - id: int
+  - gym_name: string
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  --
+  + findNearest(address): Gym
+  + calculateDistance(lat, lon): float
+}
+
+class Clinic {
+  - id: int
+  - clinic_name: string
+  - latitude: decimal
+  - longitude: decimal
+  - created_at: timestamp
+  --
+  + findNearest(address): Clinic
+  + calculateDistance(lat, lon): float
+}
+
+class HawkerCentre {
+  - id: int
+  - name: string
+  - latitude: decimal
+  - longitude: decimal
+  - address_myenv: string
+  - description: string
+  - created_at: timestamp
+  --
+  + findNearest(address, limit): HawkerCentre[]
+  + calculateDistance(lat, lon): float
+}
+
+' ====================
+' SERVICE CLASSES
+' ====================
+
+class AuthService {
+  --
+  + hashPassword(password): string
+  + comparePassword(password, hash): boolean
+  + generateToken(userId, email): string
+  + verifyToken(token): {userId, email}
+}
+
+class ScoringService {
+  --
+  + calculatePropertyScore(property, preferences): float
+  + calculatePriceScore(price, budgetMin, budgetMax): float
+  + calculateLocationScore(town, region): float
+  + calculateTypeScore(flatType, types): float
+  + calculateBedroomScore(flatType, bedrooms): float
+  + calculateAmenitiesScore(ratings): float
+  + scoreAllProperties(preferences): Property[]
+}
+
+class GeocodingService {
+  --
+  + geocodeAddress(address): {lat, lon}
+  + reverseGeocode(lat, lon): address
+  + calculateDistance(lat1, lon1, lat2, lon2): float
+}
+
+class DatabaseService {
+  - pool: ConnectionPool
+  --
+  + getConnection(): Connection
+  + query(sql, params): ResultSet
+  + execute(sql, params): void
+  + transaction(operations): void
+}
+
+' ====================
+' CONTROLLER CLASSES
+' ====================
+
+class AuthController {
+  --
+  + signup(req, res): void
+  + login(req, res): void
+  + logout(req, res): void
+  + getUser(req, res): void
+}
+
+class PropertyController {
+  --
+  + getAllProperties(req, res): void
+  + getPropertyById(req, res): void
+  + createProperty(req, res): void
+  + updateProperty(req, res): void
+  + deleteProperty(req, res): void
+  + searchProperties(req, res): void
+}
+
+class InquiryController {
+  --
+  + submitInquiry(req, res): void
+  + getAgentInquiries(req, res): void
+  + getInquiryCount(req, res): void
+  + updateInquiryStatus(req, res): void
+}
+
+class FavouriteController {
+  --
+  + addFavourite(req, res): void
+  + removeFavourite(req, res): void
+  + getUserFavourites(req, res): void
+}
+
+class AmenityController {
+  --
+  + getNearestSchools(req, res): void
+  + getNearestMRT(req, res): void
+  + getNearestClinic(req, res): void
+  + getNearestPark(req, res): void
+  + getNearestGym(req, res): void
+  + getNearestHawkers(req, res): void
+}
+
+class ScoringController {
+  --
+  + calculateScores(req, res): void
+}
+
+' ====================
+' FRONTEND COMPONENTS
+' ====================
+
+class Navigation {
+  - isLoggedIn: boolean
+  - userType: string
+  --
+  + render(): JSX.Element
+  + handleLogout(): void
+}
+
+class PropertyListings {
+  - properties: Property[]
+  - loading: boolean
+  - filters: object
+  --
+  + fetchProperties(): void
+  + applyFilters(filters): void
+  + render(): JSX.Element
+}
+
+class PropertyDetails {
+  - property: Property
+  - nearbyAmenities: object
+  --
+  + fetchPropertyDetails(id): void
+  + fetchNearbyAmenities(): void
+  + handleContactAgent(): void
+  + render(): JSX.Element
+}
+
+class MapView {
+  - properties: Property[]
+  - center: {lat, lon}
+  - zoom: int
+  --
+  + initializeMap(): void
+  + addPropertyMarkers(): void
+  + handleMarkerClick(property): void
+  + render(): JSX.Element
+}
+
+class SurveyForm {
+  - budget: {min, max}
+  - region: string
+  - propertyTypes: string[]
+  - bedrooms: string[]
+  - amenityRatings: object
+  --
+  + handleSubmit(): void
+  + validateForm(): boolean
+  + submitSurvey(): void
+  + render(): JSX.Element
+}
+
+class LoginForm {
+  - email: string
+  - password: string
+  - isLoading: boolean
+  --
+  + handleLogin(): void
+  + validateCredentials(): boolean
+  + render(): JSX.Element
+}
+
+class SignupForm {
+  - name: string
+  - email: string
+  - password: string
+  - phone: string
+  --
+  + handleSignup(): void
+  + validateForm(): boolean
+  + render(): JSX.Element
+}
+
+class CreateListingForm {
+  - formData: object
+  - errors: object
+  --
+  + handleSubmit(): void
+  + validateInputs(): boolean
+  + geocodeAddress(): {lat, lon}
+  + render(): JSX.Element
+}
+
+class ContactAgentDialog {
+  - open: boolean
+  - customerInfo: object
+  - message: string
+  --
+  + handleSubmit(): void
+  + prefillUserData(): void
+  + render(): JSX.Element
+}
+
+class AgentDashboard {
+  - activeListings: int
+  - inquiriesCount: int
+  --
+  + fetchStats(): void
+  + navigateToListings(): void
+  + navigateToInquiries(): void
+  + render(): JSX.Element
+}
+
+' ====================
+' UTILITY CLASSES
+' ====================
+
+class FavouritesHook {
+  - favourites: string[]
+  --
+  + toggleFavourite(propertyId): void
+  + isFavourite(propertyId): boolean
+  + isLoggedIn(): boolean
+  + loadFavourites(): void
+  + saveFavourites(): void
+}
+
+class ToastHook {
+  - toasts: Toast[]
+  --
+  + toast(title, description, variant): void
+  + dismiss(toastId): void
+}
+
+' ====================
+' RELATIONSHIPS
+' ====================
+
+' User relationships
+User "1" -- "0..*" Favourite : has
+User "1" -- "0..*" Inquiry : submits
+
+' Agent relationships
+Agent "1" -- "0..*" Property : creates/manages
+Agent "1" -- "0..*" Inquiry : receives
+
+' Property relationships
+Property "1" -- "0..*" Inquiry : about
+Property "1" -- "0..*" Favourite : saved by users
+Property "*" -- "1" Agent : listed by
+
+' Service dependencies
+AuthController ..> AuthService : uses
+PropertyController ..> DatabaseService : uses
+PropertyController ..> GeocodingService : uses
+InquiryController ..> DatabaseService : uses
+FavouriteController ..> DatabaseService : uses
+AmenityController ..> DatabaseService : uses
+AmenityController ..> GeocodingService : uses
+ScoringController ..> ScoringService : uses
+ScoringController ..> DatabaseService : uses
+
+' Frontend-Backend communication
+LoginForm ..> AuthController : HTTP POST
+SignupForm ..> AuthController : HTTP POST
+PropertyListings ..> PropertyController : HTTP GET
+PropertyDetails ..> PropertyController : HTTP GET
+PropertyDetails ..> AmenityController : HTTP GET
+MapView ..> PropertyController : HTTP GET
+SurveyForm ..> ScoringController : HTTP POST
+CreateListingForm ..> PropertyController : HTTP POST
+ContactAgentDialog ..> InquiryController : HTTP POST
+AgentDashboard ..> PropertyController : HTTP GET
+AgentDashboard ..> InquiryController : HTTP GET
+
+' Frontend component relationships
+Navigation -- LoginForm : navigates to
+Navigation -- SignupForm : navigates to
+PropertyListings "1" -- "*" PropertyDetails : displays
+PropertyDetails -- ContactAgentDialog : opens
+AgentDashboard -- CreateListingForm : navigates to
+
+' Hook usage
+PropertyListings ..> FavouritesHook : uses
+PropertyDetails ..> FavouritesHook : uses
+LoginForm ..> ToastHook : uses
+SignupForm ..> ToastHook : uses
+ContactAgentDialog ..> ToastHook : uses
+
+' Amenity relationships (independent entities)
+MRTExit -- GeocodingService : uses
+School -- GeocodingService : uses
+Park -- GeocodingService : uses
+Gym -- GeocodingService : uses
+Clinic -- GeocodingService : uses
+HawkerCentre -- GeocodingService : uses
+
+@enduml
